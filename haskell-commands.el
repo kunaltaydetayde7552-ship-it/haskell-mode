@@ -440,12 +440,12 @@ Returns:
                       (string-to-number (match-string 2 defined))
                       (string-to-number (match-string 3 defined))))
                (t
-                (let ((match (string-match "`\\(.+?\\):\\(.+?\\)'$" defined)))
+                (let ((match (string-match "[`‘]\\(.+?\\):\\(.+?\\)['’]$" defined)))
                   (if match
                       (list 'library
                             (match-string 1 defined)
                             (match-string 2 defined))
-                    (let ((match (string-match "`\\(.+?\\)'$" defined)))
+                    (let ((match (string-match "[`‘]\\(.+?\\)['’]$" defined)))
                       (if match
                           (list 'module
                                 (match-string 1 defined)))))))))))))))
