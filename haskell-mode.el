@@ -191,12 +191,67 @@ be set to the preferred literate style."
   :group 'haskell
   :type '(choice (const bird) (const tex) (const nil)))
 
+(defun haskell--bird-blank-lines (start end)
+  "Return Bird code lines containing only their literate marker.
+
+Each element is a marker and the original line text.  Keeping markers
+instead of raw positions lets the caller restore the lines after another
+command removes trailing whitespace from the buffer."
+  (save-excursion
+    (goto-char start)
+    (beginning-of-line)
+    (let (lines)
+      (while (and (< (point) (point-max))
+                  (<= (point) end))
+        (when (looking-at "^>[ \t]+$")
+          (push (cons (copy-marker (line-beginning-position))
+                      (match-string-no-properties 0))
+                lines))
+        (forward-line 1))
+      lines)))
+
+(defun haskell--restore-bird-blank-lines (lines)
+  "Restore Bird markers in the lines recorded by `haskell--bird-blank-lines'."
+  (unwind-protect
+      (dolist (line lines)
+        (when (marker-position (car line))
+          (goto-char (car line))
+          (beginning-of-line)
+          (when (looking-at "^>$")
+            (delete-region (line-beginning-position) (line-end-position))
+            (insert (cdr line)))))
+    (dolist (line lines)
+      (set-marker (car line) nil))))
+
+(defun haskell-literate-delete-trailing-whitespace (&optional start end)
+  "Delete trailing whitespace while preserving blank Bird code markers.
+
+In Bird-style literate buffers, a line containing only `> ' is code, not
+ordinary whitespace.  Preserve that marker while retaining the usual
+`delete-trailing-whitespace' behavior everywhere else.  START and END are
+used when the command is invoked on an active region."
+  (interactive (if (use-region-p)
+                   (list (region-beginning) (region-end))))
+  (if (eq haskell-literate 'bird)
+      (let ((blank-lines (haskell--bird-blank-lines (or start (point-min))
+                                                    (or end (point-max)))))
+        (unwind-protect
+            (if (and start end)
+                (delete-trailing-whitespace start end)
+              (delete-trailing-whitespace))
+          (haskell--restore-bird-blank-lines blank-lines)))
+    (if (and start end)
+        (delete-trailing-whitespace start end)
+      (delete-trailing-whitespace))))
+
 (defvar haskell-mode-map
   (let ((map (make-sparse-keymap)))
     ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
     ;; Editing-specific commands
     (define-key map (kbd "C-c C-,") 'haskell-mode-format-imports)
     (define-key map [remap delete-indentation] 'haskell-delete-indentation)
+    (define-key map [remap delete-trailing-whitespace]
+      'haskell-literate-delete-trailing-whitespace)
     (define-key map (kbd "C-c C-l") 'haskell-mode-enable-process-minor-mode)
     (define-key map (kbd "C-c C-b") 'haskell-mode-enable-process-minor-mode)
     (define-key map (kbd "C-c C-v") 'haskell-mode-enable-process-minor-mode)

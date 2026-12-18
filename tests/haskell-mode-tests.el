@@ -21,6 +21,27 @@
 (require 'haskell-mode)
 (require 'haskell-test-utils)
 
+(ert-deftest haskell-literate-delete-trailing-whitespace-bird-preserves-code-line ()
+  (with-temp-buffer
+    (insert "prose  \n> bar  \n> \n> baz  \n")
+    (haskell-literate-mode)
+    (haskell-literate-delete-trailing-whitespace)
+    (should (equal "prose\n> bar\n> \n> baz\n" (buffer-string)))))
+
+(ert-deftest haskell-literate-delete-trailing-whitespace-bird-region ()
+  (with-temp-buffer
+    (insert "> foo  \n> \n> bar  \n")
+    (haskell-literate-mode)
+    (haskell-literate-delete-trailing-whitespace (point-min) (point-max))
+    (should (equal "> foo\n> \n> bar\n" (buffer-string)))))
+
+(ert-deftest haskell-literate-delete-trailing-whitespace-tex-unchanged ()
+  (with-temp-buffer
+    (insert "\\begin{code}\nfoo  \n\\end{code}\n")
+    (haskell-literate-mode)
+    (haskell-literate-delete-trailing-whitespace)
+    (should (equal "\\begin{code}\nfoo\n\\end{code}\n" (buffer-string)))))
+
 (ert-deftest haskell-mode-ident-at-point-empty ()
   (should (with-temp-buffer
             (haskell-mode)
